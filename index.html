@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Table User</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .water-text {
+          font-size: 2.5rem;
+          font-weight: bold;
+          background: linear-gradient(90deg, #00c6ff, #0072ff, #00c6ff);
+          background-size: 200% auto;
+          color: transparent;
+          background-clip: text;
+          -webkit-background-clip: text;
+          animation: wave 3s linear infinite;
+        }
+      
+        @keyframes wave {
+          0% { background-position: 0% center; }
+          100% { background-position: 200% center; }
+        }
+      </style>
+      
+  </head>
+  <body class="p-3">
+
+    <div class="row mb-3 mt-3">
+      <div class="col">
+        <h1 class="water-text">Data Konsumsi Air</h1>
+      </div>
+      <div class="col text-end">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal">
+          Add
+        </button>
+      </div>
+    </div>
+
+    <table class="table table-striped table-bordered mb-3 align-middle">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Tahun</th>
+          <th>Unit</th>
+          <th>Konsumsi</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="userTable"></tbody>
+    </table>
+
+    <!-- Add Modal -->
+    <div class="modal fade" id="addModal" tabindex="-1" aria-labelledby="addLabel" aria-hidden="true">
+      <div class="modal-dialog">
+        <div class="modal-content">
+          <form id="addForm">
+            <div class="modal-header">
+              <h5 class="modal-title" id="addLabel">Add Data</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <div class="mb-3">
+                <label class="form-label">Tahun</label>
+                <input type="text" class="form-control" name="tahun" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Unit</label>
+                <input type="text" class="form-control" name="unit" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">Konsumsi</label>
+                <input type="text" class="form-control" name="konsumsi" required>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-success">Simpan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function renderTable() {
+        fetch('http://localhost:8000/api/air/index.php')
+          .then(response => response.json())
+          .then(data => {
+            let userTable = document.getElementById('userTable');
+            let element = '';
+
+            if (data.data.length === 0) {
+              element = `
+                <tr>
+                  <td colspan="5" class="text-center">No Data Found</td>
+                </tr>
+              `;
+            }
+
+            data.data.forEach((item, key) => {
+              element += `
+                <tr>
+                  <td>${key + 1}</td>
+                  <td>${item.tahun}</td>
+                  <td>${item.unit}</td>
+                  <td>${item.konsumsi}</td>
+                  <td>
+                    <!-- Tombol Edit -->
+                    <button type="button" class="btn btn-warning btn-sm me-2"
+                            data-bs-toggle="modal" data-bs-target="#editModal${item.id}">
+                      Edit
+                    </button>
+
+                    <!-- Tombol Delete -->
+                    <button type="button" class="btn btn-danger btn-sm" 
+                            data-bs-toggle="modal" data-bs-target="#deleteModal${item.id}">
+                      Delete
+                    </button>
+
+                    <!-- Edit Modal -->
+                    <div class="modal fade" id="editModal${item.id}" tabindex="-1" aria-labelledby="editLabel${item.id}" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <form onsubmit="updateUser(event, ${item.id})">
+                            <div class="modal-header">
+                              <h5 class="modal-title" id="editLabel${item.id}">Edit Data</h5>
+                              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                            </div>
+                            <div class="modal-body">
+                              <div class="mb-3">
+                                <label class="form-label">Tahun</label>
+                                <input type="text" class="form-control" name="tahun" value="${item.tahun}" required>
+                              </div>
+                              <div class="mb-3">
+                                <label class="form-label">Unit</label>
+                                <input type="text" class="form-control" name="unit" value="${item.unit}" required>
+                              </div>
+                              <div class="mb-3">
+                                <label class="form-label">Konsumsi</label>
+                                <input type="text" class="form-control" name="konsumsi" value="${item.konsumsi}" required>
+                              </div>
+                            </div>
+                            <div class="modal-footer">
+                              <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                              <button type="submit" class="btn btn-success">Update</button>
+                            </div>
+                          </form>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Delete Modal -->
+                    <div class="modal fade" id="deleteModal${item.id}" tabindex="-1" 
+                         aria-labelledby="deleteLabel${item.id}" aria-hidden="true">
+                      <div class="modal-dialog">
+                        <div class="modal-content">
+                          <div class="modal-header">
+                            <h5 class="modal-title" id="deleteLabel${item.id}">Konfirmasi Hapus</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                          </div>
+                          <div class="modal-body">
+                            Yakin ingin menghapus data <b>${item.unit}</b> tahun ${item.tahun}?
+                          </div>
+                          <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                            <button type="button" class="btn btn-danger" 
+                                    onclick="deleteUser(${item.id})" data-bs-dismiss="modal">
+                              Hapus
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            });
+
+            userTable.innerHTML = element;
+          })
+          .catch(error => {
+            console.error('Error fetching data:', error);
+          });
+      }
+
+      renderTable();
+
+      function deleteUser(id) {
+        fetch(`http://localhost:8000/api/air/destroy.php?id=${id}`, {
+          method: 'DELETE',
+        })
+        .then(response => response.json())
+        .then(result => {
+          console.log('User deleted:', result);
+          renderTable(); 
+        })
+        .catch(error => console.error('Error deleting user:', error));
+      }
+
+      function updateUser(e, id) {
+        e.preventDefault();
+        let form = e.target;
+        let formData = new FormData(form);
+        let data = Object.fromEntries(formData.entries());
+
+        fetch(`http://localhost:8000/api/air/update.php?id=${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+          console.log('User updated:', result);
+          renderTable();
+          let modal = bootstrap.Modal.getInstance(document.getElementById(`editModal${id}`));
+          modal.hide();
+        })
+        .catch(error => console.error('Error updating user:', error));
+      }
+
+      document.getElementById('addForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        let formData = new FormData(this);
+        let data = Object.fromEntries(formData.entries());
+
+        fetch('http://localhost:8000/api/air/store.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(result => {
+          console.log('User added:', result);
+          renderTable();
+          this.reset();
+          let modal = bootstrap.Modal.getInstance(document.getElementById('addModal'));
+          modal.hide();
+        })
+        .catch(error => console.error('Error adding user:', error));
+      });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
